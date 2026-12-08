@@ -16,6 +16,27 @@ class SignalingServer {
     this.wss.on('close', () => clearInterval(this.pingLoop));
   }
 
+  candidateKey(candidate) {
+    if (!candidate) return '';
+    if (typeof candidate === 'string') return candidate;
+    return candidate.candidate ?? JSON.stringify(candidate);
+  }
+
+  pushCandidate(session, candidate) {
+    const key = this.candidateKey(candidate);
+    if (!key) return false;
+    if (!session.candidateKeys) session.candidateKeys = new Set();
+    if (session.candidateKeys.has(key)) return false;
+    session.candidateKeys.add(key);
+    session.candidates.push(candidate);
+    return true;
+  }
+
+  clearCandidates(session) {
+    session.candidates = [];
+    session.candidateKeys?.clear();
+  }
+
   // Gère une nouvelle connexion WebSocket
   handleConnection(ws, req) {
     const sessionId = req.url.slice(1); // /abc123 → abc123
@@ -23,6 +44,7 @@ class SignalingServer {
     if (!this.sessions[sessionId]) {
       this.sessions[sessionId] = {
         candidates: [],
+        candidateKeys: new Set(),
         timeout: null,
         sender: null,
         receiver: null,
@@ -72,10 +94,18 @@ class SignalingServer {
       } else if (data.type === 'answer') {
         session.answer = data.sdp;
         session.sender?.send(JSON.stringify({ type: 'answer', sdp: data.sdp }));
+        // Une fois l'answer échangée, plus besoin de bufferiser les ICE
+        this.clearCandidates(session);
 
       } else if (data.type === 'ice') {
-        session.candidates.push(data.candidate);
         const target = ws.role === 'sender' ? session.receiver : session.sender;
+
+        if (session.answer) {
+          target?.send(JSON.stringify({ type: 'ice', candidate: data.candidate }));
+          return;
+        }
+
+        if (!this.pushCandidate(session, data.candidate)) return;
         target?.send(JSON.stringify({ type: 'ice', candidate: data.candidate }));
       }
     });
