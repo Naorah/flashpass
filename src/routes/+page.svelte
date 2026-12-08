@@ -1,7 +1,4 @@
 <script>
-  import { onMount } from 'svelte';
-  import { fade, fly, scale } from 'svelte/transition';
-
   import Hero from '$lib/components/home/Hero.svelte';
   import Problem from '$lib/components/home/Problem.svelte';
   import Avantage from '$lib/components/home/Avantage.svelte';
