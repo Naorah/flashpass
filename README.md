@@ -194,6 +194,8 @@ Distributed under the MIT License. See `LICENSE.txt` for more information.
 
 Naorah - [@Naorah](https://github.com/Naorah)
 
+Waxirio - [@Waxirio](https://github.com/Waxirio)
+
 Project Link: [https://github.com/Naorah/flashpass](https://github.com/Naorah/flashpass)
 
 Discord: lov3box
